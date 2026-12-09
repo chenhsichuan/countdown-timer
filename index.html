@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>倒數計時器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 全畫面閃爍提醒遮罩 -->
+  <div id="flashOverlay" class="flash-overlay" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>倒數計時器</h1>
+      </div>
+      <div class="header-actions">
+        <button id="fullscreenBtn" class="icon-btn" type="button" title="切換全螢幕" aria-label="切換全螢幕">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="timer-card" aria-label="倒數計時主面板">
+      <!-- 狀態列 -->
+      <div class="status-bar">
+        <span id="statusBadge" class="status-badge is-idle">待命</span>
+        <span id="targetEndTime" class="target-end-time" aria-live="polite"></span>
+      </div>
+
+      <!-- 圓環進度 + 倒數數字顯示 -->
+      <div class="dial-wrapper">
+        <svg class="progress-ring" viewBox="0 0 280 280" aria-hidden="true">
+          <circle class="progress-ring__track" cx="140" cy="140" r="126" />
+          <circle id="progressCircle" class="progress-ring__fill" cx="140" cy="140" r="126" />
+        </svg>
+
+        <div class="dial-content">
+          <div id="timeDisplay" class="time-display" role="timer" aria-live="off">00:05:00</div>
+          <p id="alarmBanner" class="alarm-banner" role="alert" aria-live="assertive" hidden>
+            時間到！
+          </p>
+          <p id="subCaption" class="sub-caption">調整時間後點擊「開始」</p>
+        </div>
+      </div>
+
+      <!-- 時間到專屬停止警報按鈕 -->
+      <div id="alarmActions" class="alarm-actions" hidden>
+        <button id="stopAlarmBtn" class="btn btn-alarm-stop" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          停止閃爍與聲響
+        </button>
+      </div>
+
+      <!-- 主操作按鈕 -->
+      <div id="mainControls" class="main-controls">
+        <button id="startPauseBtn" class="btn btn-primary" type="button">
+          <svg id="startPauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <polygon points="7,5 20,12 7,19" />
+          </svg>
+          <span id="startPauseText">開始</span>
+        </button>
+        <button id="resetBtn" class="btn btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          重設
+        </button>
+      </div>
+
+      <!-- 手動調整倒數時間區 -->
+      <div id="adjustPanel" class="adjust-panel" aria-label="手動調整倒數時間">
+        <div class="panel-heading">
+          <span>手動設定時間</span>
+          <button id="clearTimeBtn" class="text-btn" type="button">歸零</button>
+        </div>
+
+        <div class="time-inputs">
+          <div class="time-unit">
+            <button class="step-btn" type="button" data-unit="hours" data-delta="1" aria-label="增加小時">▲</button>
+            <input
+              id="hoursInput"
+              class="unit-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              value="00"
+              aria-label="小時"
+            />
+            <span class="unit-label">時</span>
+            <button class="step-btn" type="button" data-unit="hours" data-delta="-1" aria-label="減少小時">▼</button>
+          </div>
+
+          <span class="time-colon" aria-hidden="true">:</span>
+
+          <div class="time-unit">
+            <button class="step-btn" type="button" data-unit="minutes" data-delta="1" aria-label="增加分鐘">▲</button>
+            <input
+              id="minutesInput"
+              class="unit-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              value="05"
+              aria-label="分鐘"
+            />
+            <span class="unit-label">分</span>
+            <button class="step-btn" type="button" data-unit="minutes" data-delta="-1" aria-label="減少分鐘">▼</button>
+          </div>
+
+          <span class="time-colon" aria-hidden="true">:</span>
+
+          <div class="time-unit">
+            <button class="step-btn" type="button" data-unit="seconds" data-delta="1" aria-label="增加秒數">▲</button>
+            <input
+              id="secondsInput"
+              class="unit-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              value="00"
+              aria-label="秒"
+            />
+            <span class="unit-label">秒</span>
+            <button class="step-btn" type="button" data-unit="seconds" data-delta="-1" aria-label="減少秒數">▼</button>
+          </div>
+        </div>
+
+        <!-- 快速加減與預設時間 -->
+        <div class="presets-group">
+          <div class="preset-row" aria-label="快速預設時間">
+            <button class="chip-btn" type="button" data-preset="10">10 秒</button>
+            <button class="chip-btn" type="button" data-preset="60">1 分鐘</button>
+            <button class="chip-btn" type="button" data-preset="180">3 分鐘</button>
+            <button class="chip-btn is-active" type="button" data-preset="300">5 分鐘</button>
+            <button class="chip-btn" type="button" data-preset="600">10 分鐘</button>
+            <button class="chip-btn" type="button" data-preset="900">15 分鐘</button>
+            <button class="chip-btn" type="button" data-preset="1500">25 分鐘</button>
+          </div>
+          <div class="quick-add-row" aria-label="快速增減時間">
+            <button class="mini-btn" type="button" data-add="-30">-30 秒</button>
+            <button class="mini-btn" type="button" data-add="30">+30 秒</button>
+            <button class="mini-btn" type="button" data-add="60">+1 分鐘</button>
+            <button class="mini-btn" type="button" data-add="300">+5 分鐘</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提醒設定（音效與閃爍） -->
+      <div class="alert-settings" aria-label="提醒設定">
+        <div class="setting-item">
+          <label for="soundSelect" class="setting-label">提示音效</label>
+          <div class="setting-control-row">
+            <select id="soundSelect" class="select-input">
+              <option value="beep">經典電子嗶聲</option>
+              <option value="chime">清脆鐘鈴</option>
+              <option value="chord">柔和和弦</option>
+            </select>
+            <button id="testSoundBtn" class="mini-btn" type="button">測試音效</button>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <label for="volumeSlider" class="setting-label">
+            音量 <span id="volumeValue">80%</span>
+          </label>
+          <div class="setting-control-row">
+            <input id="volumeSlider" class="range-input" type="range" min="0" max="100" value="80" />
+            <label class="toggle-chip">
+              <input id="flashToggle" type="checkbox" checked />
+              <span>畫面閃爍</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>快捷鍵：<kbd>Space</kbd> 開始／暫停　<kbd>R</kbd> 重設　<kbd>Esc</kbd> 停止提醒</span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
